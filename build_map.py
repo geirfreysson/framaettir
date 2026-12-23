@@ -35,9 +35,9 @@ def load(min_gen: int, max_gen: int):
             place = r["birthplace"].strip()
             date = r["birth_date"]
             if not r["death_text"].strip():
-                # Possibly still alive: publish the birth year only.
+                # Possibly still alive: publish only the decade of birth, e.g. "1950s".
                 m = re.search(r"\d{4}", date)
-                date = m.group(0) if m else ""
+                date = f"{m.group(0)[:3]}0s" if m else ""
             person = {"name": name, "gen": gen, "rel": r["relationship"], "line": r["line"],
                       "date": date, "place": place}
             coords = PLACES.get(place)

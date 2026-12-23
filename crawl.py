@@ -31,7 +31,10 @@ BIRTH_RE = re.compile(r"^(?:Fædd|Fæddur|Fætt|Fæddist)\s+(.*?)(?:\s+(?:í|á|
 
 def attr(page_html: str, name: str) -> str:
     m = re.search(rf'{name}="([^"]*)"', page_html)
-    return re.sub(r"<[^>]+>", "", html.unescape(m.group(1))).strip() if m else ""
+    if not m:
+        return ""
+    # Values are sometimes double-escaped (e.g. &amp;bdquo;), so unescape twice.
+    return re.sub(r"<[^>]+>", "", html.unescape(html.unescape(m.group(1)))).strip()
 
 
 def parent_id(page_html: str, label: str) -> str | None:
