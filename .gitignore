@@ -1,0 +1,11 @@
+chrome-profile/
+*.har
+.venv/
+auth.json
+ancestors.json
+# personal data and logged-in captures: never publish
+forfedur.csv
+crawl.log
+capture/
+__pycache__/
+.DS_Store
