@@ -12,6 +12,7 @@ import csv
 import html
 import json
 import re
+from datetime import date as date_cls
 from collections import Counter
 from pathlib import Path
 
@@ -34,10 +35,10 @@ def load(min_gen: int, max_gen: int):
             name = html.unescape(html.unescape(r["name"]))
             place = r["birthplace"].strip()
             date = r["birth_date"]
-            if not r["death_text"].strip():
+            m = re.search(r"\d{4}", date)
+            if not r["death_text"].strip() and m and int(m.group(0)) > date_cls.today().year - 110:
                 # Possibly still alive: publish only the decade of birth, e.g. "1950s".
-                m = re.search(r"\d{4}", date)
-                date = f"{m.group(0)[:3]}0s" if m else ""
+                date = f"{m.group(0)[:3]}0s"
             person = {"name": name, "gen": gen, "rel": r["relationship"], "line": r["line"],
                       "date": date, "place": place}
             coords = PLACES.get(place)
