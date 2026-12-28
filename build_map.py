@@ -5,7 +5,7 @@ and writes a self-contained HTML page: Iceland's outline (iceland.geojson,
 Natural Earth) drawn as SVG with a canvas heat layer. No external requests.
 
 Usage:
-    uv run python build_map.py [--min-gen 1] [--max-gen 10]
+    uv run python build_map.py [--min-gen 1] [--max-gen 9]
 """
 import argparse
 import csv
@@ -320,7 +320,7 @@ render();
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--min-gen", type=int, default=1)
-    ap.add_argument("--max-gen", type=int, default=10)
+    ap.add_argument("--max-gen", type=int, default=9)
     args = ap.parse_args()
 
     placed, unplaced = load(args.min_gen, args.max_gen)
