@@ -18,7 +18,7 @@ uv run playwright install chromium        # first time only
 uv run python login_and_record.py         # opens a visible browser; user logs in by hand → writes auth.json + capture/*.html
 uv run python crawl.py                    # crawl from default root indId 240585
 uv run python crawl.py --root <indId> --max-gen 5 --delay 1.0
-uv run python build_map.py --max-gen 9    # birthplace heatmap → index.html (GitHub Pages); coords: places.py, outline: iceland.geojson; offline
+uv run python build_map.py --max-gen 6    # birthplace heatmap → index.html (GitHub Pages); coords: places.py, outline: iceland.geojson; offline
 uv run python fetch_samples.py            # re-fetch sample pages into capture/ (uses chrome-profile/, not auth.json)
 ```
 
