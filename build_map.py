@@ -129,7 +129,7 @@ PAGE = """<!DOCTYPE html>
 <div class="stats">
   <div class="stat"><b>{n_total}</b><span>ancestors</span></div>
   <div class="stat"><b>{n_placed}</b><span>on the map</span></div>
-  <div class="stat"><b>{n_places}</b><span>birthplaces</span></div>
+  <div class="stat"><b>{n_places}</b><span>separate birthplaces</span></div>
 </div>
 
 <div class="controls">
