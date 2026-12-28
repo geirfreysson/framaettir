@@ -5,7 +5,7 @@ and writes a self-contained HTML page: Iceland's outline (iceland.geojson,
 Natural Earth) drawn as SVG with a canvas heat layer. No external requests.
 
 Usage:
-    uv run python build_map.py [--min-gen 1] [--max-gen 6]
+    uv run python build_map.py [--min-gen 1] [--max-gen 10]
 """
 import argparse
 import csv
@@ -50,6 +50,24 @@ def load(min_gen: int, max_gen: int):
                                     "no birthplace recorded" if not place else "not in places.py")
                 unplaced.append(person)
     return placed, unplaced
+
+
+def incomplete_generations(min_gen: int, max_gen: int) -> str:
+    """Say which generations have people whose child lists them but who were never fetched."""
+    with open(CSV_IN, encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    ids = {r["indId"] for r in rows}
+    missing: dict[int, set] = {}
+    for r in rows:
+        for pid in (r["father_id"], r["mother_id"]):
+            if pid and pid not in ids:
+                missing.setdefault(int(r["generations_back"]) + 1, set()).add(pid)
+    parts = []
+    for g in sorted(missing):
+        if min_gen <= g <= max_gen:
+            have = sum(int(r["generations_back"]) == g for r in rows)
+            parts.append(f" Generation {g} is incomplete: {have} of {have + len(missing[g])} known people collected.")
+    return "".join(parts)
 
 
 PAGE = """<!DOCTYPE html>
@@ -106,7 +124,7 @@ PAGE = """<!DOCTYPE html>
 <body>
 <main>
 <h1>Where my ancestors were born</h1>
-<p class="sub">Generations {min_gen}–{max_gen} back, from parents to 4× great-grandparents.</p>
+<p class="sub">Generations {min_gen}–{max_gen} back, from parents to {oldest}.{incomplete}</p>
 
 <div class="stats">
   <div class="stat"><b>{n_total}</b><span>ancestors</span></div>
@@ -302,7 +320,7 @@ render();
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--min-gen", type=int, default=1)
-    ap.add_argument("--max-gen", type=int, default=6)
+    ap.add_argument("--max-gen", type=int, default=10)
     args = ap.parse_args()
 
     placed, unplaced = load(args.min_gen, args.max_gen)
@@ -316,6 +334,9 @@ def main() -> None:
     gens = sorted({p["gen"] for p in placed + unplaced})
     OUT.write_text(PAGE.format(
         min_gen=args.min_gen, max_gen=args.max_gen,
+        oldest={1: "parents", 2: "grandparents", 3: "great-grandparents"}.get(
+            args.max_gen, f"{args.max_gen - 2}× great-grandparents"),
+        incomplete=incomplete_generations(args.min_gen, args.max_gen),
         n_placed=len(placed), n_total=len(placed) + len(unplaced),
         n_places=len({(p['lat'], p['lon']) for p in placed}),
         unplaced_text=unplaced_text,
