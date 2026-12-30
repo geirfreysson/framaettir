@@ -105,7 +105,9 @@ PAGE = """<!DOCTYPE html>
   h1 {{ font-size: 1.6rem; font-weight: 600; margin: 0; letter-spacing: -.01em; }}
   /* index.html?embed: shown in an iframe under a heading of its own */
   .embed h1 {{ display: none; }}
-  .embed main {{ padding-top: 0; padding-bottom: 0; }}
+  /* same panel and caption style as the other charts in the blog post */
+  .embed body {{ background: #f6f6f4; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }}
+  .embed main {{ max-width: none; padding: 20px; }}
   .embed footer {{ margin-top: 1rem; }}
   .embed #summary {{ display: none; }}
   .sub {{ color: var(--muted); margin: .25rem 0 1.5rem; }}
@@ -145,10 +147,18 @@ PAGE = """<!DOCTYPE html>
   #summary {{ font-size: 1.1rem; margin: 1.5rem 0 .3rem; }}
   .muted {{ color: var(--muted); font-size: .9rem; margin: 0; }}
   footer {{ margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }}
+  .embed :is(.sub, #info, .muted, footer) {{ font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+                                              font-size: 12.5px; line-height: 1.55; color: #5f5c58; }}
+  .embed footer {{ font-size: 11.5px; }}
+  .embed .chip:not(:has(input:checked)) {{ background: #fff; }}
+  .embed .chip:has(input:checked) {{ background: #e9e9e6; }}
   @media (max-width: 600px) {{ .town-label, .extra-label {{ font-size: 18px; }} .legend {{ display: none; }} }}
 </style>
 <script>
-if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");
+if (new URLSearchParams(location.search).has("embed")) {{
+  document.documentElement.classList.add("embed");
+  document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">');
+}}
 </script>
 </head>
 <body>
