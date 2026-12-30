@@ -86,6 +86,7 @@ PAGE = """<!DOCTYPE html>
   /* index.html?embed: shown in an iframe under a heading of its own */
   .embed h1 {{ display: none; }}
   .embed main {{ padding-top: 0; }}
+  .embed #summary {{ display: none; }}
   .sub {{ color: var(--muted); margin: .25rem 0 1.5rem; }}
   .stats {{ display: flex; gap: 2.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }}
   .stat b {{ display: block; font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }}
