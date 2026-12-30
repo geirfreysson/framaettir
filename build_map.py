@@ -105,7 +105,8 @@ PAGE = """<!DOCTYPE html>
   h1 {{ font-size: 1.6rem; font-weight: 600; margin: 0; letter-spacing: -.01em; }}
   /* index.html?embed: shown in an iframe under a heading of its own */
   .embed h1 {{ display: none; }}
-  .embed main {{ padding-top: 0; }}
+  .embed main {{ padding-top: 0; padding-bottom: 0; }}
+  .embed footer {{ margin-top: 1rem; }}
   .embed #summary {{ display: none; }}
   .sub {{ color: var(--muted); margin: .25rem 0 1.5rem; }}
   .stats {{ display: flex; gap: 2.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }}
@@ -360,6 +361,11 @@ gensBox.addEventListener("change", render);
 document.getElementById("dots").addEventListener("change", render);
 document.getElementById("towns").addEventListener("change", render);
 render();
+// Embedded: tell the surrounding page how tall this is, so it can fit the frame.
+if (document.documentElement.classList.contains("embed") && parent !== window) {{
+  const main = document.querySelector("main");
+  new ResizeObserver(() => parent.postMessage({{ mapHeight: Math.ceil(main.getBoundingClientRect().height) }}, "*")).observe(main);
+}}
 </script>
 </body>
 </html>
