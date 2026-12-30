@@ -11,6 +11,9 @@
          margin: 0; color: var(--fg); background: #fff; line-height: 1.45; }
   main { max-width: 1040px; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
   h1 { font-size: 1.6rem; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+  /* index.html?embed: shown in an iframe under a heading of its own */
+  .embed h1 { display: none; }
+  .embed main { padding-top: 0; }
   .sub { color: var(--muted); margin: .25rem 0 1.5rem; }
   .stats { display: flex; gap: 2.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
   .stat b { display: block; font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -48,6 +51,9 @@
   footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
   @media (max-width: 600px) { .town-label { font-size: 18px; } .legend { display: none; } }
 </style>
+<script>
+if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");
+</script>
 </head>
 <body>
 <main>
