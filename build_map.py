@@ -5,7 +5,7 @@ and writes a self-contained HTML page: Iceland's outline (iceland.geojson,
 Natural Earth) drawn as SVG with a canvas heat layer. No external requests.
 
 Usage:
-    uv run python build_map.py [--min-gen 1] [--max-gen 6]
+    uv run python build_map.py [--min-gen 1] [--max-gen 7]
 """
 import argparse
 import csv
@@ -24,8 +24,8 @@ OUT = ROOT / "index.html"  # served by GitHub Pages
 ICELAND = ROOT / "iceland.geojson"
 
 
-# People shown as a labelled point even when their generation is not on the map.
-# Not part of the counts, the heat layer or the area summary. Keyed by lineage.
+# People shown as a labelled point. If their generation is on the map they follow its
+# button; if not, they are always shown and left out of the counts. Keyed by lineage.
 EXTRA = {
     # The source says "Reynistaðaklaustri, V-Skaft.", but Reynistaður is in Skagafjörður (see places.py).
     "FMFFFMM": {"place": "Reynistaður, Skagafjörður", "date": "December 1753",
@@ -33,11 +33,11 @@ EXTRA = {
 }
 
 
-def load_extra(max_gen: int) -> list[dict]:
+def load_extra() -> list[dict]:
     people = []
     with open(CSV_IN, encoding="utf-8-sig", newline="") as f:
         for r in csv.DictReader(f):
-            if r["line"] in EXTRA and int(r["generations_back"]) > max_gen:
+            if r["line"] in EXTRA:
                 lat, lon = PLACES[r["birthplace"].strip()]
                 people.append({"name": html.unescape(html.unescape(r["name"])), "gen": int(r["generations_back"]),
                                "rel": r["relationship"], "lat": lat, "lon": lon, **EXTRA[r["line"]]})
@@ -156,9 +156,9 @@ if (new URLSearchParams(location.search).has("embed")) document.documentElement.
 <p class="sub">Generations {min_gen}–{max_gen} back, from parents to {oldest}.{incomplete}{extra_text}</p>
 
 <div class="stats">
-  <div class="stat"><b>{n_total}</b><span>ancestors</span></div>
-  <div class="stat"><b>{n_placed}</b><span>on the map</span></div>
-  <div class="stat"><b>{n_places}</b><span>separate birthplaces</span></div>
+  <div class="stat"><b id="n_total">{n_total}</b><span>ancestors</span></div>
+  <div class="stat"><b id="n_placed">{n_placed}</b><span>on the map</span></div>
+  <div class="stat"><b id="n_places">{n_places}</b><span>separate birthplaces</span></div>
 </div>
 
 <div class="controls">
@@ -189,6 +189,7 @@ if (new URLSearchParams(location.search).has("embed")) document.documentElement.
 const PEOPLE = {people_json};
 const EXTRA = {extra_json};
 const GENS = {gens_json};
+const TOTALS = {totals_json};  // everyone per generation, on the map or not
 const ICELAND = {iceland_json};
 const TOWNS = [
   ["Reykjavík", 64.146, -21.94], ["Akureyri", 65.683, -18.09], ["Ísafjörður", 66.075, -23.13],
@@ -287,6 +288,9 @@ function render() {{
   const on = new Set([...gensBox.querySelectorAll("input:checked")].map(i => +i.value));
   const sel = PEOPLE.filter(p => on.has(p.gen));
   drawHeat(sel);
+  document.getElementById("n_total").textContent = GENS.filter(g => on.has(g)).reduce((n, g) => n + TOTALS[g], 0);
+  document.getElementById("n_placed").textContent = sel.length;
+  document.getElementById("n_places").textContent = new Set(sel.map(p => p.lat + "," + p.lon)).size;
   overlay.innerHTML = "";
 
   if (document.getElementById("towns").checked) {{
@@ -319,6 +323,7 @@ function render() {{
 
   if (document.getElementById("dots").checked) {{
     for (const p of EXTRA) {{
+      if (GENS.includes(p.gen) && !on.has(p.gen)) continue;
       const [x, y] = px(p.lat, p.lon);
       const c = el("circle", {{cx: x, cy: y, r: 6, class: "extra"}}, overlay);
       el("title", {{}}, c).textContent = `${{p.name}} (gen ${{p.gen}}), ${{p.place}}`;
@@ -364,7 +369,7 @@ render();
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--min-gen", type=int, default=1)
-    ap.add_argument("--max-gen", type=int, default=6)
+    ap.add_argument("--max-gen", type=int, default=7)
     args = ap.parse_args()
 
     placed, unplaced = load(args.min_gen, args.max_gen)
@@ -375,7 +380,7 @@ def main() -> None:
             ([f"{len(abroad)} fædd erlendis ({', '.join(sorted(set(abroad)))})"] if abroad else []) + \
             ([f"{other} án hnita í places.py"] if other else [])
     unplaced_text = html.escape("Ekki á korti: " + ", ".join(parts) + ".") if parts else ""
-    extra = load_extra(args.max_gen)
+    extra = load_extra()
     gens = sorted({p["gen"] for p in placed + unplaced})
     OUT.write_text(PAGE.format(
         min_gen=args.min_gen, max_gen=args.max_gen,
@@ -386,8 +391,9 @@ def main() -> None:
         n_places=len({(p['lat'], p['lon']) for p in placed}),
         unplaced_text=unplaced_text,
         people_json=json.dumps(placed, ensure_ascii=False).replace("</", "<\\/"),
-        extra_text=html.escape("".join(f" Also shown: {p['name']}, {p['note']} (generation {p['gen']})." for p in extra)),
+        extra_text=html.escape("".join(f" Also shown: {p['name']}, {p['note']} (generation {p['gen']})." for p in extra if p["gen"] > args.max_gen)),
         extra_json=json.dumps(extra, ensure_ascii=False).replace("</", "<\\/"),
+        totals_json=json.dumps(Counter(p["gen"] for p in placed + unplaced)),
         gens_json=json.dumps(gens),
         iceland_json=ICELAND.read_text(encoding="utf-8"),
     ), encoding="utf-8")
