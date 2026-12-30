@@ -24,6 +24,26 @@ OUT = ROOT / "index.html"  # served by GitHub Pages
 ICELAND = ROOT / "iceland.geojson"
 
 
+# People shown as a labelled point even when their generation is not on the map.
+# Not part of the counts, the heat layer or the area summary. Keyed by lineage.
+EXTRA = {
+    # The source says "Reynistaðaklaustri, V-Skaft.", but Reynistaður is in Skagafjörður (see places.py).
+    "FMFFFMM": {"place": "Reynistaður, Skagafjörður", "date": "December 1753",
+                "note": "daughter of Jón Steingrímsson, the fire priest"},
+}
+
+
+def load_extra(max_gen: int) -> list[dict]:
+    people = []
+    with open(CSV_IN, encoding="utf-8-sig", newline="") as f:
+        for r in csv.DictReader(f):
+            if r["line"] in EXTRA and int(r["generations_back"]) > max_gen:
+                lat, lon = PLACES[r["birthplace"].strip()]
+                people.append({"name": html.unescape(html.unescape(r["name"])), "gen": int(r["generations_back"]),
+                               "rel": r["relationship"], "lat": lat, "lon": lon, **EXTRA[r["line"]]})
+    return people
+
+
 def load(min_gen: int, max_gen: int):
     placed, unplaced = [], []
     with open(CSV_IN, encoding="utf-8-sig", newline="") as f:
@@ -111,6 +131,8 @@ PAGE = """<!DOCTYPE html>
   .town-label {{ font-size: 13px; fill: #444; paint-order: stroke; stroke: #fff; stroke-width: 3px; }}
   .pt {{ fill: #fff; stroke: #1a1a1a; stroke-width: 1.2; cursor: pointer; }}
   .pt:hover, .pt.sel {{ fill: #1a1a1a; }}
+  .extra {{ fill: #D94E24; stroke: #fff; stroke-width: 1.5; cursor: pointer; }}
+  .extra-label {{ font-size: 13px; font-weight: 600; fill: #D94E24; paint-order: stroke; stroke: #fff; stroke-width: 3px; }}
   .legend {{ position: absolute; right: 12px; bottom: 12px; background: rgba(255,255,255,.9);
              border: 1px solid var(--line); border-radius: 4px; padding: .4rem .6rem; font-size: .75rem; color: var(--muted); }}
   .legend .bar {{ width: 140px; height: 8px; border-radius: 2px; margin: .25rem 0 .1rem;
@@ -122,7 +144,7 @@ PAGE = """<!DOCTYPE html>
   #summary {{ font-size: 1.1rem; margin: 1.5rem 0 .3rem; }}
   .muted {{ color: var(--muted); font-size: .9rem; margin: 0; }}
   footer {{ margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }}
-  @media (max-width: 600px) {{ .town-label {{ font-size: 18px; }} .legend {{ display: none; }} }}
+  @media (max-width: 600px) {{ .town-label, .extra-label {{ font-size: 18px; }} .legend {{ display: none; }} }}
 </style>
 <script>
 if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");
@@ -131,7 +153,7 @@ if (new URLSearchParams(location.search).has("embed")) document.documentElement.
 <body>
 <main>
 <h1>Where my ancestors were born</h1>
-<p class="sub">Generations {min_gen}–{max_gen} back, from parents to {oldest}.{incomplete}</p>
+<p class="sub">Generations {min_gen}–{max_gen} back, from parents to {oldest}.{incomplete}{extra_text}</p>
 
 <div class="stats">
   <div class="stat"><b>{n_total}</b><span>ancestors</span></div>
@@ -165,6 +187,7 @@ if (new URLSearchParams(location.search).has("embed")) document.documentElement.
 
 <script>
 const PEOPLE = {people_json};
+const EXTRA = {extra_json};
 const GENS = {gens_json};
 const ICELAND = {iceland_json};
 const TOWNS = [
@@ -294,6 +317,20 @@ function render() {{
     }}
   }}
 
+  if (document.getElementById("dots").checked) {{
+    for (const p of EXTRA) {{
+      const [x, y] = px(p.lat, p.lon);
+      const c = el("circle", {{cx: x, cy: y, r: 6, class: "extra"}}, overlay);
+      el("title", {{}}, c).textContent = `${{p.name}} (gen ${{p.gen}}), ${{p.place}}`;
+      el("text", {{x, y: y + 21, "text-anchor": "middle", class: "extra-label"}}, overlay).textContent = p.name;
+      c.addEventListener("click", () => {{
+        overlay.querySelectorAll(".pt.sel").forEach(e => e.classList.remove("sel"));
+        document.getElementById("info").innerHTML =
+          `<b>${{esc(p.name)}}</b>: gen ${{p.gen}}, ${{esc(p.rel)}}, born ${{esc(p.date)}}, ${{esc(p.place)}}, ${{esc(p.note)}}`;
+      }});
+    }}
+  }}
+
   // Rough regional summary: each person goes to the nearest area within its radius;
   // only the 4 biggest areas (min 2 people) are named; everyone else counts as "other places".
   const counts = new Map(), rest = [];
@@ -338,6 +375,7 @@ def main() -> None:
             ([f"{len(abroad)} fædd erlendis ({', '.join(sorted(set(abroad)))})"] if abroad else []) + \
             ([f"{other} án hnita í places.py"] if other else [])
     unplaced_text = html.escape("Ekki á korti: " + ", ".join(parts) + ".") if parts else ""
+    extra = load_extra(args.max_gen)
     gens = sorted({p["gen"] for p in placed + unplaced})
     OUT.write_text(PAGE.format(
         min_gen=args.min_gen, max_gen=args.max_gen,
@@ -348,6 +386,8 @@ def main() -> None:
         n_places=len({(p['lat'], p['lon']) for p in placed}),
         unplaced_text=unplaced_text,
         people_json=json.dumps(placed, ensure_ascii=False).replace("</", "<\\/"),
+        extra_text=html.escape("".join(f" Also shown: {p['name']}, {p['note']} (generation {p['gen']})." for p in extra)),
+        extra_json=json.dumps(extra, ensure_ascii=False).replace("</", "<\\/"),
         gens_json=json.dumps(gens),
         iceland_json=ICELAND.read_text(encoding="utf-8"),
     ), encoding="utf-8")
