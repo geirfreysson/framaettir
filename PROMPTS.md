@@ -8,6 +8,8 @@ They are in my own words, typos and all. I left out small fixes, questions about
 "commit and publish". Links to people's pages are replaced with `[link]`, and other changes are in
 [square brackets].
 
+![Dot chart of 97 prompts by day, 23 to 31 December 2026. More than half were typed on 30 December, the day the post was published.](prompts-over-time.svg)
+
 ## 1. Collecting the data
 
 > i log in to this site to see this page: [link to my family tree]
