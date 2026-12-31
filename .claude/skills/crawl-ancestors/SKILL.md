@@ -52,3 +52,4 @@ An ancestor reached through several lines is listed once, at the nearest generat
 - The birthplace is the text after the first ` í `, ` á ` or ` að `.
 - Each parent's ID is the first `data-indID` after the `<h1 class='cmp-card__title'>Faðir</h1>` heading (or `Móðir`). The raw HTML uses single quotes and `data-indID` in mixed case, so match both quote types and ignore case.
 - A redirect to `/login`, or a page without `data-person-name`, means the session has expired: log in again (step 1).
+- A redirect to `/front` while logged in means the site has stopped serving person pages: stop the crawl, and do not work around it.
